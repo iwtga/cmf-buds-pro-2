@@ -28,13 +28,25 @@ BES OTA container: `FF FF FF FF` magic, length-prefixed LZMA-Alone streams, ASCI
 `CRC32_OF_IMAGE=0x… NT_MODE_ID=0x87b1`. The **app image is CRC32-gated**; the RSA/SHA-256
 signature path in the firmware guards only Dirac DAR audio blobs, not the main image.
 
-## Flashing status (honest)
+## Flashing status: SOLVED — flash without the official app
 - **Obtaining firmware: solved** (above). No dependency on the app pushing an update.
-- **Flashing it without the official app: not yet open.** The Nothing app's Bluetooth OTA
-  engine does the transfer; its wire protocol is not publicly documented (the one public
-  custom-flash, VesselWave's, drove the app itself rather than reimplementing the protocol).
-  The generic BES flasher [`besota`](https://github.com/nnonickreal/besota) could work —
-  it's the same BES2700 family it already supports for the Nothing Headphone (1) — but it
-  needs the correct `OTA_BOOT` flash offset, and on this firmware that offset is **computed
-  at runtime** from a boot-info record (magic `0x5a5a5a5a`), not stored as a static constant,
-  so it can't be read safely out of the image. Tracking: besota issue #4.
+- **Flashing without the official app: solved.** The B187 OTA was flashed end-to-end over
+  Bluetooth from Linux, no vendor app, and the buds rebooted into the image and reconnected.
+  Tool: **[`besflash`](https://github.com/iwtga/besflash)** — an open, cross-platform,
+  profile-driven BES flasher (the `cmf-buds-pro-2` profile is verified on hardware).
+
+  ```bash
+  besflash flash cmf-buds-pro-2 <MAC> --image B187-1.0.1.74.bin --dry-run   # read-only check
+  besflash flash cmf-buds-pro-2 <MAC> --image B187-1.0.1.74.bin --yes       # flash (docked, fresh boot)
+  ```
+
+### Verified flashing parameters (B187 / BES2710IHC)
+- BESOTA RFCOMM channel **13**; protocol **V1**, MTU 669 → 653-byte chunks, per-chunk `0x8B` ack.
+- `OTA_BOOT` flash offset **0x18000** (matches the SDK `__APP_IMAGE_FLASH_OFFSET__`).
+- **No mid-stream CRC checkpoints**: stream the whole image uninterrupted with a single final
+  `0x82` checkpoint before apply. A mid-stream checkpoint makes the device reject the next data
+  with `0x84 0x03` after ~6 chunks. (This was the blocker; `besota`'s every-32-chunks cadence
+  fails here.)
+- Flash while **docked in the case and freshly powered on**.
+- Full wire protocol: [besflash/docs/PROTOCOL.md](https://github.com/iwtga/besflash/blob/main/docs/PROTOCOL.md).
+  Findings also contributed upstream to besota (issue #4).
