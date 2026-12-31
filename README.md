@@ -7,6 +7,9 @@ The CMF Buds Pro 2 ships in two hardware revisions sold under the same name — 
 and **B187** — and their firmware is not interchangeable. Everything here was captured
 from a B187 pair; see [`PROTOCOL.md`](PROTOCOL.md) for the full command map.
 
+- [`BATTERY-LIMIT.md`](BATTERY-LIMIT.md): a hidden battery charge limit in the stock firmware, and how to set it
+- [`FIRMWARE.md`](FIRMWARE.md): getting, flashing and modding the firmware with [besflash](https://github.com/iwtga/besflash)
+
 - **SoC:** Bestechnic **best1306p** (BT vendor id `0x02B0`).
 - **Transport:** Bluetooth Classic SPP/RFCOMM, control service `aeac4a03-dff5-498f-843a-34487cf133eb`.
 - **Frame:** `55 60 01 | cmd(2 LE) | len(2 LE) | seq | payload | crc16(2 LE)`,
